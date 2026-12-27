@@ -80,20 +80,23 @@ type individualColumn struct {
 }
 
 func (sc *individualColumn) Columns(n int) []int {
-	if sc.column >= 0 {
-		return []int{sc.column - 1}
+	return []int{resolve(sc.column, n) - 1}
+}
+
+// resolve converts a position counted from the right to a one-based column.
+func resolve(column, n int) int {
+	if column < 0 {
+		return n + column + 1
 	}
-	return []int{n + sc.column}
+	return column
 }
 
 type rangeOfColumns struct {
-	columns []int
+	left, right int
 }
 
-func (roc *rangeOfColumns) Columns(int) []int {
-	dest := make([]int, len(roc.columns))
-	copy(dest, roc.columns)
-	return dest
+func (roc *rangeOfColumns) Columns(n int) []int {
+	return expand(roc.left, roc.right, n)
 }
 
 type leftExpColumns struct {
@@ -101,20 +104,7 @@ type leftExpColumns struct {
 }
 
 func (lec *leftExpColumns) Columns(n int) []int {
-	if lec.leftIndex >= 0 {
-		dest := make([]int, lec.leftIndex)
-		for i := 0; i < lec.leftIndex; i++ {
-			dest[i] = i
-		}
-		return dest
-	}
-
-	size := n - (-lec.leftIndex) + 1
-	dest := make([]int, size)
-	for i := 0; i < size; i++ {
-		dest[i] = i
-	}
-	return dest
+	return expand(1, lec.leftIndex, n)
 }
 
 type rightExpColumns struct {
@@ -122,21 +112,17 @@ type rightExpColumns struct {
 }
 
 func (rec *rightExpColumns) Columns(n int) []int {
-	if rec.rightIndex >= 0 {
-		cardinality := n - rec.rightIndex + 1
-		dest := make([]int, cardinality)
-		for i := 0; i < cardinality; i++ {
-			dest[i] = (rec.rightIndex - 1) + i
-		}
-		return dest
-	}
+	return expand(rec.rightIndex, -1, n)
+}
 
-	cardinality := -rec.rightIndex
-	dest := make([]int, cardinality)
-	for i := 0; i < cardinality; i++ {
-		dest[i] = n - (cardinality - i)
+func expand(left, right, n int) []int {
+	left = resolve(left, n)
+	right = resolve(right, n)
+	if left < 1 || left > n || right < 1 || right > n {
+		// Let validate report the offending endpoint without expanding the range.
+		return []int{left - 1, right - 1}
 	}
-	return dest
+	return fill(left, right)
 }
 
 var (
@@ -188,9 +174,7 @@ func (rp *rangeParser) Spans(s string) (Columns, error) {
 		return nil, err
 	}
 
-	return &rangeOfColumns{
-		columns: fill(leftN, rightN),
-	}, nil
+	return &rangeOfColumns{left: leftN, right: rightN}, nil
 }
 
 func parseNumber(value string) (int, error) {

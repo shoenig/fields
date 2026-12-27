@@ -153,14 +153,9 @@ func Test_individualColumn_Columns(t *testing.T) {
 }
 
 func Test_rangeOfColumns_Columns(t *testing.T) {
-	try := func(cols []int, n int, exp []int) {
-		ic := &rangeOfColumns{columns: cols}
-		iList := ic.Columns(n)
-		must.Eq(t, exp, iList)
-	}
-
-	// all it does is copy the list of columns
-	try([]int{2, 3, 4}, 10, []int{2, 3, 4})
+	roc := &rangeOfColumns{left: 2, right: -1}
+	must.Eq(t, []int{1, 2, 3}, roc.Columns(4))
+	must.Eq(t, []int{1, 2}, roc.Columns(3))
 }
 
 func Test_leftExpColumns_Columns(t *testing.T) {
@@ -223,13 +218,6 @@ func Test_fill(t *testing.T) {
 	// reverse
 	try(3, 1, []int{2, 1, 0})
 	try(4, 3, []int{3, 2})
-
-	// left to (end-2)
-	// try(3, -2, []int{})
-	// negative numbers are not possible yet
-	// the fill function does not know the number
-	// of columns, we need to push that computation into
-	// the Column function
 }
 
 func Test_rangeParser_Spans(t *testing.T) {
@@ -246,7 +234,12 @@ func Test_rangeParser_Spans(t *testing.T) {
 
 	try("3:1", 3, []int{2, 1, 0})
 	try("4:2", 6, []int{3, 2, 1})
-	// negative numbers not yet supported
+
+	try("1:-2", 7, []int{0, 1, 2, 3, 4, 5})
+	try("-3:-1", 5, []int{2, 3, 4})
+	try("-2:2", 5, []int{3, 2, 1})
+	try("-1:-3", 4, []int{3, 2, 1})
+	try("2:-2", 3, []int{1})
 }
 
 func Test_leftExpParser_Spans(t *testing.T) {
