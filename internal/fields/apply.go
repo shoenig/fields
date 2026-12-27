@@ -82,7 +82,7 @@ func validate(cols []int, n int) error {
 
 	maxCol := n - 1
 	for _, col := range cols {
-		if col > maxCol {
+		if col < 0 || col > maxCol {
 			return fmt.Errorf("column %d is out of range [0,%d]", col, maxCol)
 		}
 	}

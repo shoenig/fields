@@ -35,12 +35,26 @@ func Test_Apply_individual(t *testing.T) {
 }
 
 func Test_Apply_range(t *testing.T) {
-	roc := &rangeOfColumns{
-		columns: []int{2, 3, 4},
-	}
+	roc := &rangeOfColumns{left: 3, right: 5}
 
 	try(t, roc, "a b c d e f g", "c d e", false) // range
 	try(t, roc, "a b c", "", true)               // out of bounds
+}
+
+func Test_Apply_relativeRange(t *testing.T) {
+	cols, err := Components("1:-2,-1")
+	must.NoError(t, err)
+	try(t, Combine(cols), "a b c d\ne f g", "a b c d\ne f g", false)
+}
+
+func Test_Apply_invalidColumn(t *testing.T) {
+	for _, s := range []string{"0", "-4", "1:-4", "-4:2", "0:-1", "1,2:4", ":-5", "5:", "-4:"} {
+		t.Run(s, func(t *testing.T) {
+			cols, err := Components(s)
+			must.NoError(t, err)
+			try(t, Combine(cols), "a b c", "", true)
+		})
+	}
 }
 
 func Test_Apply_leftExp(t *testing.T) {

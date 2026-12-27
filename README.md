@@ -67,6 +67,12 @@ $ fields 2:5 <<< "a b c d e f g"
 b c d e
 ```
 
+#### select a range ending at the second column from the right
+```bash
+$ fields 1:-2 <<< "a b c d e f g"
+a b c d e f
+```
+
 #### any combination of the above, all together
 ```bash
 $ fields 1,2,-2,3:5,2:,:-3 <<< "a b c d e f g"
