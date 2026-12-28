@@ -19,6 +19,20 @@ $ go install github.com/shoenig/fields@latest
 
 # Example Usages
 
+#### split on a custom set of characters
+
+By default, `fields` splits on whitespace. Use `--cutset` (or `-d`) to split
+on any of the given characters instead. Repeated separators count as one,
+and lines containing only separators are skipped.
+
+```bash
+$ fields -d ',:' 2,3 <<< "a,,New York:c"
+New York c
+```
+
+The argument parser rejects values starting with `-`. To include a hyphen
+alongside other separators, put it last, as in `-d ',-'`.
+
 #### select a single column (from left)
 ```bash
 $ fields 3 <<< "a b c d e f g"
