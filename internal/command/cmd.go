@@ -54,6 +54,7 @@ Syntax:
 - Combine selections using comma separated list
 
 Examples:
+  fields -d ',:' 2 <<< 'a,b:c'              => b
   fields 3 <<< 'a b c d e f g'              => c
   fields -3 <<< 'a b c d e f g'             => e
   fields 4: <<< 'a b c d e f g'             => d e f g
@@ -62,6 +63,12 @@ Examples:
   fields 5:2 <<< 'a b c d e f g'            => e d c b
   fields -2,3:5,6: <<< 'a b c d e f g'      => f c d e f g`,
 			Flags: babycli.Flags{
+				{
+					Long:  "cutset",
+					Short: "d",
+					Type:  babycli.StringFlag,
+					Help:  "split on any of these characters (default: whitespace)",
+				}, //nolint: exhaustruct
 				{
 					Long:    "newline",
 					Type:    babycli.BooleanFlag,
@@ -99,7 +106,7 @@ func run(c *babycli.Component, io inOut) babycli.Code {
 
 	combo := fields.Combine(columns)
 
-	if err := fields.Apply(combo, io.stdIn, io.stdOut); err != nil {
+	if err := fields.Apply(combo, c.GetString("cutset"), io.stdIn, io.stdOut); err != nil {
 		_, _ = fmt.Fprintf(io.stdErr, "fatal: %v\n", err)
 		return babycli.Failure
 	}

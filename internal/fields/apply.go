@@ -8,9 +8,9 @@ import (
 	"strings"
 )
 
-// Apply will actually select the desired columns from the input and write them
-// back out into the output in the same order in which they were requested.
-func Apply(columns Columns, input io.Reader, output io.Writer) error {
+// Apply writes the selected columns in the requested order. An empty cutset
+// splits on whitespace. Otherwise each character in cutset separates fields.
+func Apply(columns Columns, cutset string, input io.Reader, output io.Writer) error {
 	// Need to know how many words there are so columns can know how many /
 	// which words to select on to forward into the output.
 	// There's a more efficient way to do this that involves reading words one
@@ -20,31 +20,19 @@ func Apply(columns Columns, input io.Reader, output io.Writer) error {
 	scanner := bufio.NewScanner(input)
 
 	for scanner.Scan() {
-		if line := next(scanner); line != "" {
-			if err := process(
-				line,
-				output,
-				columns,
-			); err != nil {
-				return err
-			}
+		words := read(scanner.Text(), cutset)
+		if len(words) == 0 {
+			continue
+		}
+		if err := process(words, output, columns); err != nil {
+			return err
 		}
 	}
 
 	return scanner.Err()
 }
 
-func next(scanner *bufio.Scanner) string {
-	return strings.TrimSpace(scanner.Text())
-}
-
-func process(line string, output io.Writer, columns Columns) error {
-	// get the words of the input
-	words, err := read(line)
-	if err != nil {
-		return err
-	}
-
+func process(words []string, output io.Writer, columns Columns) error {
 	// compute which columns are going to be selected
 	cols := columns.Columns(len(words))
 
@@ -97,17 +85,11 @@ func zip(cols []int, words []string) []string {
 	return chosen
 }
 
-func read(line string) ([]string, error) {
-	words := make([]string, 0, 10)
-
-	input := strings.NewReader(line)
-	scanner := bufio.NewScanner(input)
-	scanner.Split(bufio.ScanWords)
-
-	for scanner.Scan() {
-		word := scanner.Text()
-		words = append(words, word)
+func read(line, cutset string) []string {
+	if cutset == "" {
+		return strings.Fields(line)
 	}
-
-	return words, scanner.Err()
+	return strings.FieldsFunc(line, func(r rune) bool {
+		return strings.ContainsRune(cutset, r)
+	})
 }

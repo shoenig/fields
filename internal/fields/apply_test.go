@@ -11,7 +11,7 @@ import (
 func try(t *testing.T, c Columns, in, expOut string, expErr bool) {
 	inR := strings.NewReader(in)
 	out := bytes.NewBuffer([]byte{})
-	err := Apply(c, inR, out)
+	err := Apply(c, "", inR, out)
 
 	if expErr {
 		must.Error(t, err)
@@ -28,6 +28,7 @@ func Test_Apply_individual(t *testing.T) {
 	try(t, ic2, "a b c d e", "b", false)     // base one (col2 is 1th index)
 	try(t, ic2, "a", "", true)               // out of bounds
 	try(t, ic2, "a\tb\t\t c\td", "b", false) // tabs
+	try(t, ic2, "a\u2003b c", "b", false)    // Unicode whitespace
 	try(t, ic2, "a b", "b", false)           // last element
 
 	ic0 := &individualColumn{column: 1}
