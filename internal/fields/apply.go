@@ -10,7 +10,7 @@ import (
 
 // Apply will actually select the desired columns from the input and write them
 // back out into the output in the same order in which they were requested.
-func Apply(columns Columns, input io.Reader, output io.Writer) error {
+func Apply(columns Columns, input io.Reader, output io.Writer, lines Lines) error {
 	// Need to know how many words there are so columns can know how many /
 	// which words to select on to forward into the output.
 	// There's a more efficient way to do this that involves reading words one
@@ -19,8 +19,8 @@ func Apply(columns Columns, input io.Reader, output io.Writer) error {
 
 	scanner := bufio.NewScanner(input)
 
-	for scanner.Scan() {
-		if line := next(scanner); line != "" {
+	for line := range lines.selectLines(scanner) {
+		if line != "" {
 			if err := process(
 				line,
 				output,

@@ -11,7 +11,7 @@ import (
 func try(t *testing.T, c Columns, in, expOut string, expErr bool) {
 	inR := strings.NewReader(in)
 	out := bytes.NewBuffer([]byte{})
-	err := Apply(c, inR, out)
+	err := Apply(c, inR, out, Lines{})
 
 	if expErr {
 		must.Error(t, err)
