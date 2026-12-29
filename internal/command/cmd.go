@@ -42,6 +42,8 @@ or negative (counting from the right). Ranges can be bounded
 or unbounded (e.g. select all input to the left or right of N).
 Input is expected on STDIN. Typically input is provided to
 fields through pipes or redirection.
+Line filters count input lines (including blank lines) before selecting
+columns. Use --skip, then --limit, then --skip-last, then --tail.
 
 Syntax:
 - Column indexes are counted starting from 1
@@ -62,6 +64,10 @@ Examples:
   fields 5:2 <<< 'a b c d e f g'            => e d c b
   fields -2,3:5,6: <<< 'a b c d e f g'      => f c d e f g`,
 			Flags: babycli.Flags{
+				{Long: "skip", Type: babycli.IntFlag, Help: "skip the first N lines"},
+				{Long: "limit", Type: babycli.IntFlag, Help: "read at most N lines after skipping"},
+				{Long: "skip-last", Type: babycli.IntFlag, Help: "omit the last N lines"},
+				{Long: "tail", Type: babycli.IntFlag, Help: "keep only the last N remaining lines"},
 				{
 					Long:    "newline",
 					Type:    babycli.BooleanFlag,
@@ -99,12 +105,27 @@ func run(c *babycli.Component, io inOut) babycli.Code {
 
 	combo := fields.Combine(columns)
 
-	if err := fields.Apply(combo, io.stdIn, io.stdOut); err != nil {
+	lines := fields.Lines{
+		Skip:     c.GetInt("skip"),
+		Limit:    optionalCount(c, "limit"),
+		SkipLast: c.GetInt("skip-last"),
+		Tail:     optionalCount(c, "tail"),
+	}
+	if err := fields.Apply(combo, io.stdIn, io.stdOut, lines); err != nil {
 		_, _ = fmt.Fprintf(io.stdErr, "fatal: %v\n", err)
 		return babycli.Failure
 	}
 
 	return babycli.Success
+}
+
+// An omitted limit or tail is unbounded, while an explicit zero selects nothing.
+func optionalCount(c *babycli.Component, flag string) *int {
+	if !c.HasInt(flag) {
+		return nil
+	}
+	n := c.GetInt(flag)
+	return &n
 }
 
 func isEmpty(r io.Reader) bool {
